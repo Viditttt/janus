@@ -6,6 +6,8 @@ create table if not exists janus_state (
   updated_at timestamptz not null default now()
 );
 
+grant all on table public.janus_state to service_role;
+
 -- Create a private Storage bucket named "decks" for confidential PDFs
 insert into storage.buckets (id, name, public)
 values ('decks', 'decks', false)
