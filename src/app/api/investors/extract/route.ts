@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const db = readDb();
+    const db = await readDb();
     const sectorNames = db.sectors.map((s) => s.name);
     const extracted = await extractInvestorFromText(text, sectorNames);
 

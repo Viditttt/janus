@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { newId, readDb, UPLOADS_DIR, writeDb } from "@/lib/db";
+import { newId, readDb, saveDeckFile, writeDb } from "@/lib/db";
 import { analyzePitchDeck } from "@/lib/ai/analyze-deck";
 import { computeDealMatches, enrichAndSortMatches } from "@/lib/matching";
 import { Deal } from "@/lib/types";
@@ -31,11 +29,10 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const db = readDb();
+    const db = await readDb();
     const dealId = newId("deal");
     const safeFileName = `${dealId}.pdf`;
-    const fullPath = path.join(UPLOADS_DIR, safeFileName);
-    fs.writeFileSync(fullPath, buffer);
+    await saveDeckFile(safeFileName, buffer);
 
     const sectorNames = db.sectors.map((s) => s.name);
     const aiResult = await analyzePitchDeck(buffer, sectorNames);
@@ -76,7 +73,7 @@ export async function POST(req: NextRequest) {
     };
 
     db.deals.unshift(deal);
-    writeDb(db);
+    await writeDb(db);
 
     const enrichedMatches = enrichAndSortMatches(deal, db.investors);
 
@@ -92,7 +89,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({
     deals: db.deals,
   });

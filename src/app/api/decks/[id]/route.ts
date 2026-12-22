@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { newId, readDb, UPLOADS_DIR, writeDb } from "@/lib/db";
+import { deleteDeckFile, newId, readDb, writeDb } from "@/lib/db";
 import { computeDealMatches, enrichAndSortMatches } from "@/lib/matching";
 
 export async function GET(
@@ -9,7 +7,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = readDb();
+  const db = await readDb();
   const deal = db.deals.find((d) => d.id === id);
 
   if (!deal) {
@@ -30,7 +28,7 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   const body = await req.json();
-  const db = readDb();
+  const db = await readDb();
   const idx = db.deals.findIndex((d) => d.id === id);
 
   if (idx === -1) {
@@ -229,7 +227,7 @@ export async function PATCH(
 
   deal.updatedAt = new Date().toISOString();
   db.deals[idx] = deal;
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({
     deal,
@@ -242,7 +240,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = readDb();
+  const db = await readDb();
   const idx = db.deals.findIndex((d) => d.id === id);
 
   if (idx === -1) {
@@ -250,12 +248,8 @@ export async function DELETE(
   }
 
   const [removed] = db.deals.splice(idx, 1);
-  writeDb(db);
-
-  const filePath = path.join(UPLOADS_DIR, removed.deckFilePath);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
+  await writeDb(db);
+  await deleteDeckFile(removed.deckFilePath);
 
   return NextResponse.json({ ok: true });
 }

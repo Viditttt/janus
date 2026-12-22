@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { newId, readDb, writeDb } from "@/lib/db";
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({ sectors: db.sectors });
 }
 
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const db = readDb();
+  const db = await readDb();
   if (
     db.sectors.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())
   ) {
@@ -29,14 +29,14 @@ export async function POST(req: NextRequest) {
 
   const sector = { id: newId("sec"), name: trimmed };
   db.sectors.push(sector);
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({ sectors: db.sectors, sector });
 }
 
 export async function DELETE(req: NextRequest) {
   const { id } = await req.json();
-  const db = readDb();
+  const db = await readDb();
   const target = db.sectors.find((s) => s.id === id);
 
   if (!target) {
@@ -50,7 +50,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   db.sectors = db.sectors.filter((s) => s.id !== id);
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({ sectors: db.sectors });
 }

@@ -15,7 +15,7 @@ export interface PendingItem {
 }
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   const investorMap = new Map(db.investors.map((i) => [i.id, i.name]));
   const items: PendingItem[] = [];
 

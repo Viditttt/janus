@@ -13,7 +13,7 @@ async function DeckContent({
 }) {
   await connection();
   const { id } = await params;
-  const db = readDb();
+  const db = await readDb();
   const deal = db.deals.find((d) => d.id === id);
 
   if (!deal) {

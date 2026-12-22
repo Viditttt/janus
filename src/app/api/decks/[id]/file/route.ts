@@ -1,27 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { readDb, UPLOADS_DIR } from "@/lib/db";
+import { readDb, readDeckFile } from "@/lib/db";
 
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = readDb();
+  const db = await readDb();
   const deal = db.deals.find((d) => d.id === id);
 
   if (!deal) {
     return NextResponse.json({ error: "Deal not found." }, { status: 404 });
   }
 
-  const fullPath = path.join(UPLOADS_DIR, path.basename(deal.deckFilePath));
-  if (!fs.existsSync(fullPath)) {
+  const buffer = await readDeckFile(deal.deckFilePath);
+  if (!buffer) {
     return NextResponse.json({ error: "PDF file not found." }, { status: 404 });
   }
 
-  const buffer = fs.readFileSync(fullPath);
-  return new NextResponse(buffer, {
+  return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",

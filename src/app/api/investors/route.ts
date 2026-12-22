@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { newId, readDb, writeDb } from "@/lib/db";
-import { Investor, InvestorCategory } from "@/lib/types";
+import { AppDatabase, Investor, InvestorCategory } from "@/lib/types";
 import { computeDealMatches } from "@/lib/matching";
 
-function syncDealsMatches(db: ReturnType<typeof readDb>) {
+function syncDealsMatches(db: AppDatabase) {
   for (const deal of db.deals) {
     const recomputed = computeDealMatches(
       deal.sectors,
@@ -23,7 +23,7 @@ function syncDealsMatches(db: ReturnType<typeof readDb>) {
 }
 
 export async function GET() {
-  const db = readDb();
+  const db = await readDb();
   return NextResponse.json({
     investors: db.investors,
     sectors: db.sectors,
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const db = readDb();
+  const db = await readDb();
 
   const category: InvestorCategory =
     body.category === "Hot" ||
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
 
   db.investors.unshift(investor);
   syncDealsMatches(db);
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({ investor, investors: db.investors, sectors: db.sectors });
 }
@@ -94,10 +94,10 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   if (searchParams.get("sampleOnly") === "true") {
-    const db = readDb();
+    const db = await readDb();
     db.investors = db.investors.filter((i) => !i.isSample);
     syncDealsMatches(db);
-    writeDb(db);
+    await writeDb(db);
     return NextResponse.json({ investors: db.investors });
   }
   return NextResponse.json({ error: "Invalid delete action." }, { status: 400 });

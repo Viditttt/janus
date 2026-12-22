@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { newId, readDb, writeDb } from "@/lib/db";
-import { InvestorCategory } from "@/lib/types";
+import { AppDatabase, InvestorCategory } from "@/lib/types";
 import { computeDealMatches } from "@/lib/matching";
 
-function syncDealsMatches(db: ReturnType<typeof readDb>) {
+function syncDealsMatches(db: AppDatabase) {
   for (const deal of db.deals) {
     const recomputed = computeDealMatches(
       deal.sectors,
@@ -28,7 +28,7 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   const body = await req.json();
-  const db = readDb();
+  const db = await readDb();
   const idx = db.investors.findIndex((i) => i.id === id);
 
   if (idx === -1) {
@@ -68,7 +68,7 @@ export async function PATCH(
 
   db.investors[idx] = inv;
   syncDealsMatches(db);
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({ investor: inv, investors: db.investors, sectors: db.sectors });
 }
@@ -78,7 +78,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = readDb();
+  const db = await readDb();
   const exists = db.investors.some((i) => i.id === id);
 
   if (!exists) {
@@ -87,7 +87,7 @@ export async function DELETE(
 
   db.investors = db.investors.filter((i) => i.id !== id);
   syncDealsMatches(db);
-  writeDb(db);
+  await writeDb(db);
 
   return NextResponse.json({ investors: db.investors });
 }

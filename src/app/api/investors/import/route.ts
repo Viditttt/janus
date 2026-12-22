@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = readDb();
+    const db = await readDb();
     const existingLower = new Set(db.sectors.map((s) => s.name.toLowerCase()));
     let importedCount = 0;
 
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    writeDb(db);
+    await writeDb(db);
 
     return NextResponse.json({
       importedCount,
